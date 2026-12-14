@@ -11,6 +11,7 @@ interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const { isDark } = useTheme();
   const [isSignUp, setIsSignUp] = useState(false);
+  const [identifier, setIdentifier] = useState(''); // E-mail ou nom d'utilisateur (connexion)
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -39,26 +40,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
     try {
       if (isSignUp) {
+        const cleanUsername = username.trim();
+        if (!cleanUsername) {
+          throw new Error('Veuillez choisir un nom d’utilisateur.');
+        }
+
+        // Vérifie si le nom d'utilisateur est déjà pris
+        const { data: existingEmail } = await supabase.rpc('get_email_by_username', {
+          p_username: cleanUsername,
+        });
+        if (existingEmail) {
+          throw new Error('Ce nom d’utilisateur est déjà utilisé.');
+        }
+
         const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
-            data: { username: username.trim() || email.split('@')[0] },
+            data: { username: cleanUsername },
           },
         });
         if (signUpError) throw signUpError;
 
-        // Si Supabase n'a pas ouvert la session automatiquement, on connecte directement
         if (!data.session) {
           const { error: autoSignInError } = await supabase.auth.signInWithPassword({
-            email,
+            email: email.trim(),
             password,
           });
           if (autoSignInError) throw autoSignInError;
         }
       } else {
+        let loginEmail = identifier.trim();
+
+        // Si l'identifiant ne contient pas '@', on le résout comme nom d'utilisateur
+        if (!loginEmail.includes('@')) {
+          const { data: resolvedEmail, error: rpcError } = await supabase.rpc(
+            'get_email_by_username',
+            { p_username: loginEmail }
+          );
+
+          if (rpcError || !resolvedEmail) {
+            throw new Error('Identifiant ou mot de passe incorrect.');
+          }
+          loginEmail = resolvedEmail;
+        }
+
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
+          email: loginEmail,
           password,
         });
         if (signInError) throw signInError;
@@ -71,7 +99,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       if (msg.includes('Email not confirmed')) {
         setError('Votre adresse e-mail n’est pas encore activée dans Supabase.');
       } else if (msg.includes('Invalid login credentials')) {
-        setError('Adresse e-mail ou mot de passe incorrect.');
+        setError('Identifiant ou mot de passe incorrect.');
       } else {
         setError(msg);
       }
@@ -119,17 +147,55 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {isSignUp && (
+          {isSignUp ? (
+            <>
+              <div>
+                <label className="mb-1.5 block text-[11px] tracking-[0.14em] uppercase opacity-75">
+                  Nom d'utilisateur
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Liona"
+                  className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-hidden transition-colors ${
+                    isDark
+                      ? 'border-white/15 bg-[#090E1E] text-white placeholder:text-slate-600 focus:border-amber-300/60'
+                      : 'border-stone-300/90 bg-white text-stone-900 placeholder:text-stone-400 focus:border-stone-800'
+                  }`}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] tracking-[0.14em] uppercase opacity-75">
+                  Adresse e-mail
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vous@exemple.fr"
+                  className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-hidden transition-colors ${
+                    isDark
+                      ? 'border-white/15 bg-[#090E1E] text-white placeholder:text-slate-600 focus:border-amber-300/60'
+                      : 'border-stone-300/90 bg-white text-stone-900 placeholder:text-stone-400 focus:border-stone-800'
+                  }`}
+                />
+              </div>
+            </>
+          ) : (
             <div>
               <label className="mb-1.5 block text-[11px] tracking-[0.14em] uppercase opacity-75">
-                Prénom ou signature
+                Nom d'utilisateur ou e-mail
               </label>
               <input
                 type="text"
                 required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Camille"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="Liona ou vous@exemple.fr"
                 className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-hidden transition-colors ${
                   isDark
                     ? 'border-white/15 bg-[#090E1E] text-white placeholder:text-slate-600 focus:border-amber-300/60'
@@ -138,24 +204,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               />
             </div>
           )}
-
-          <div>
-            <label className="mb-1.5 block text-[11px] tracking-[0.14em] uppercase opacity-75">
-              Adresse e-mail
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="vous@exemple.fr"
-              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-hidden transition-colors ${
-                isDark
-                  ? 'border-white/15 bg-[#090E1E] text-white placeholder:text-slate-600 focus:border-amber-300/60'
-                  : 'border-stone-300/90 bg-white text-stone-900 placeholder:text-stone-400 focus:border-stone-800'
-              }`}
-            />
-          </div>
 
           <div>
             <label className="mb-1.5 block text-[11px] tracking-[0.14em] uppercase opacity-75">
