@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import type { Artwork, Comment } from './types';
