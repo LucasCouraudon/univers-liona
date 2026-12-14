@@ -13,20 +13,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
+  const resetForm = () => {
+    setPassword('');
+    setConfirmPassword('');
+    setError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    if (isSignUp && password !== confirmPassword) {
+      setError('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
+
+    setLoading(true);
 
     try {
       if (isSignUp) {
-        const { error: signUpError } = await supabase.auth.signUp({
+        const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -34,6 +47,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           },
         });
         if (signUpError) throw signUpError;
+
+        // Si Supabase n'a pas ouvert la session automatiquement, on connecte directement
+        if (!data.session) {
+          const { error: autoSignInError } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+          if (autoSignInError) throw autoSignInError;
+        }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -41,9 +63,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         });
         if (signInError) throw signInError;
       }
+
+      resetForm();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue.');
+      const msg = err instanceof Error ? err.message : 'Une erreur est survenue.';
+      if (msg.includes('Email not confirmed')) {
+        setError('Votre adresse e-mail n’est pas encore activée dans Supabase.');
+      } else if (msg.includes('Invalid login credentials')) {
+        setError('Adresse e-mail ou mot de passe incorrect.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -145,6 +176,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             />
           </div>
 
+          {isSignUp && (
+            <div>
+              <label className="mb-1.5 block text-[11px] tracking-[0.14em] uppercase opacity-75">
+                Confirmer le mot de passe
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-hidden transition-colors ${
+                  isDark
+                    ? 'border-white/15 bg-[#090E1E] text-white placeholder:text-slate-600 focus:border-amber-300/60'
+                    : 'border-stone-300/90 bg-white text-stone-900 placeholder:text-stone-400 focus:border-stone-800'
+                }`}
+              />
+            </div>
+          )}
+
           {error && (
             <p className="border-l-2 border-rose-500 pl-3 text-xs text-rose-400">{error}</p>
           )}
@@ -168,7 +220,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             type="button"
             onClick={() => {
               setIsSignUp(!isSignUp);
-              setError(null);
+              resetForm();
             }}
             className={`underline underline-offset-4 opacity-75 transition-opacity hover:opacity-100 ${
               isDark ? 'text-amber-200' : 'text-stone-700'
