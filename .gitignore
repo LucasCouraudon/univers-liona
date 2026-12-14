@@ -1,0 +1,74 @@
+# ==========================================
+# Dépendances & Builds
+# ==========================================
+node_modules/
+dist/
+dist-ssr/
+build/
+*.local
+
+# ==========================================
+# Variables d'environnement & Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# Logs & Caches
+# ==========================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm
+.eslintcache
+.oxlintcache
+.vite/
+*.tsbuildinfo
+
+# ==========================================
+# Éditeurs & IDE (VS Code, IntelliJ, etc.)
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ==========================================
+# Systèmes d'exploitation (Windows, Linux, macOS)
+# ==========================================
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*:Zone.Identifier
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ==========================================
+# Supabase (si CLI utilisée plus tard)
+# ==========================================
+.supabase/

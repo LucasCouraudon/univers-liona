@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    transition: background-color 0.6s ease, color 0.6s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-serif-poetic {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+}
+
+/* Texture papier aquarelle subtile */
+.paper-grain {
+  background-image: radial-gradient(rgba(180, 145, 90, 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Lettrine éditoriale sur la première lettre des poèmes */
+.poetic-dropcap::first-letter {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  float: left;
+  font-size: 3.4rem;
+  line-height: 0.85;
+  padding-right: 0.6rem;
+  padding-top: 0.15rem;
+  font-weight: 600;
+  color: #b8892c;
+}
